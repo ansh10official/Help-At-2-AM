@@ -68,7 +68,12 @@ export async function createSession(
     },
   });
 
+  const h = await headers();
+  const forwardedProto = h.get("x-forwarded-proto");
   const isHttps =
+    forwardedProto === "https" ||
+    process.env.NETLIFY === "true" ||
+    (process.env.URL?.startsWith("https://") ?? false) ||
     (process.env.APP_URL?.startsWith("https://") ?? false) ||
     process.env.COOKIE_SECURE === "true";
 
@@ -145,8 +150,13 @@ export function isAdminRole(role: string): boolean {
 
 export async function getClientContext() {
   const h = await headers();
+  const netlifyIp = h.get("x-nf-client-connection-ip");
   const forwarded = h.get("x-forwarded-for");
-  const ipAddress = forwarded ? forwarded.split(",")[0].trim() : "local";
+  const ipAddress = netlifyIp
+    ? netlifyIp.trim()
+    : forwarded
+      ? forwarded.split(",")[0].trim()
+      : "local";
   const userAgent = h.get("user-agent") ?? null;
   return { ipAddress, userAgent };
 }

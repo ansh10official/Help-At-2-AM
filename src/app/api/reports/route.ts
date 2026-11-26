@@ -1,6 +1,4 @@
 import crypto from "crypto";
-import fs from "fs/promises";
-import path from "path";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getCurrentUser, isAdminRole } from "@/lib/auth";
@@ -244,18 +242,12 @@ export async function POST(request: NextRequest) {
   });
 
   if (preparedAttachment) {
-    const uploadDir = path.join(process.cwd(), "storage", "uploads");
-    await fs.mkdir(uploadDir, { recursive: true });
-    await fs.writeFile(
-      path.join(uploadDir, preparedAttachment.storageKey),
-      preparedAttachment.buffer
-    );
-
     await prisma.reportAttachment.create({
       data: {
         reportId: report.id,
         originalName: preparedAttachment.originalName,
         storageKey: preparedAttachment.storageKey,
+        fileData: new Uint8Array(preparedAttachment.buffer),
         mimeType: preparedAttachment.mimeType,
         sizeBytes: preparedAttachment.sizeBytes,
         uploadedById: user?.id ?? null,

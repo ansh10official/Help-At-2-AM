@@ -2,6 +2,9 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  outputFileTracingIncludes: {
+    "/**": ["./node_modules/.prisma/client/**", "./node_modules/@prisma/client/**"],
+  },
   async headers() {
     return [
       {
@@ -12,12 +15,12 @@ const nextConfig: NextConfig = {
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           {
             key: "Permissions-Policy",
-            value: "camera=(), microphone=(), geolocation=(self)"
-          }
-        ]
-      }
+            value: "camera=(), microphone=(), geolocation=(self)",
+          },
+        ],
+      },
     ];
-  }
+  },
 };
 
 export default nextConfig;

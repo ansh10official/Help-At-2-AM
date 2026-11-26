@@ -3,27 +3,39 @@ import Link from "next/link";
 import { HeartPulse, PhoneCall, ClipboardList } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { ContactCard } from "@/components/ContactCard";
+import { FALLBACK_CONTACTS } from "@/lib/fallback-data";
 
 export const dynamic = "force-dynamic";
 
 export default async function MedicalHelpPage() {
-  const medicalContacts = await prisma.emergencyContact.findMany({
-    where: {
-      category: { in: ["MEDICAL_CENTRE", "AMBULANCE", "OTHER"] },
-    },
-    include: {
-      location: {
-        select: {
-          id: true,
-          name: true,
-          areaName: true,
-          mapUrl: true,
-          verificationStatus: true,
+  let medicalContacts = FALLBACK_CONTACTS.filter((c) =>
+    ["MEDICAL_CENTRE", "AMBULANCE", "OTHER"].includes(c.category)
+  );
+
+  try {
+    const dbContacts = await prisma.emergencyContact.findMany({
+      where: {
+        category: { in: ["MEDICAL_CENTRE", "AMBULANCE", "OTHER"] },
+      },
+      include: {
+        location: {
+          select: {
+            id: true,
+            name: true,
+            areaName: true,
+            mapUrl: true,
+            verificationStatus: true,
+          },
         },
       },
-    },
-    orderBy: [{ priorityOrder: "asc" }],
-  });
+      orderBy: [{ priorityOrder: "asc" }],
+    });
+    if (dbContacts.length > 0) {
+      medicalContacts = dbContacts;
+    }
+  } catch {
+    // Use fallback medical contacts if DB is unreachable
+  }
 
   return (
     <main className="mx-auto max-w-[1180px] space-y-10 px-4 py-10 sm:px-5">

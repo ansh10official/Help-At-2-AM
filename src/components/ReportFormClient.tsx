@@ -401,7 +401,7 @@ export function ReportFormClient({
             <div className="rounded-xl border border-[var(--border)] bg-[var(--soft)] p-3.5">
               <label htmlFor="rep-file" className="flex items-center gap-2 text-xs font-semibold text-[var(--muted)]">
                 <Paperclip className="h-3.5 w-3.5" />
-                Attachment (JPG, PNG, or PDF · up to 5 MB)
+                Attachment (JPG, PNG, or PDF · up to 4 MB)
               </label>
               <input
                 id="rep-file"

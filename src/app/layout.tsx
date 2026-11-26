@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { ToastProvider } from "@/components/ToastProvider";
@@ -8,12 +7,6 @@ import { Footer } from "@/components/Footer";
 import { FloatingAssistButton } from "@/components/FloatingAssistButton";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-
-const jakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
-  variable: "--font-jakarta",
-});
 
 export const metadata: Metadata = {
   title: "Help at 2 A.M. — LPU Campus Emergency Help & Incident Reporting",
@@ -28,21 +21,29 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const user = await getCurrentUser();
+  let user = null;
   let unreadNotifications = 0;
 
   try {
+    user = await getCurrentUser();
     if (user) {
       unreadNotifications = await prisma.notification.count({
         where: { userId: user.id, isRead: false },
       });
     }
   } catch {
-    // Fallback safely during static analysis
+    user = null;
   }
 
   return (
-    <html lang="en" className={jakarta.variable} suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+          rel="stylesheet"
+        />
+      </head>
       <body className="flex min-h-screen flex-col antialiased">
         <ThemeProvider>
           <ToastProvider>

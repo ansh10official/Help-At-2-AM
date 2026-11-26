@@ -1,6 +1,7 @@
 import React from "react";
 import { prisma } from "@/lib/db";
-import { GuidelinesClient } from "@/components/GuidelinesClient";
+import { GuidelinesClient, type GuidelineItem } from "@/components/GuidelinesClient";
+import { FALLBACK_GUIDELINES } from "@/lib/fallback-data";
 
 export const dynamic = "force-dynamic";
 
@@ -10,12 +11,21 @@ export default async function GuidelinesPage({
   searchParams: Promise<{ category?: string }>;
 }) {
   const sp = await searchParams;
-  const guidelines = await prisma.guideline.findMany({
-    include: {
-      approvedBy: { select: { fullName: true } },
-    },
-    orderBy: [{ category: "asc" }, { title: "asc" }],
-  });
+  let guidelines: GuidelineItem[] = FALLBACK_GUIDELINES;
+
+  try {
+    const dbGuidelines = await prisma.guideline.findMany({
+      include: {
+        approvedBy: { select: { fullName: true } },
+      },
+      orderBy: [{ category: "asc" }, { title: "asc" }],
+    });
+    if (dbGuidelines.length > 0) {
+      guidelines = dbGuidelines;
+    }
+  } catch {
+    // Use fallback guidelines if DB is unreachable
+  }
 
   return (
     <main className="mx-auto max-w-[1180px] px-4 py-10 sm:px-5">

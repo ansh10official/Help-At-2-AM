@@ -10,64 +10,45 @@
 
 - **Frontend:** Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS v4, Lucide Icons
 - **Backend:** Next.js Route Handlers, Zod validation, `bcryptjs`
-- **Database:** Prisma ORM (SQLite by default for local run; PostgreSQL schema provided at `prisma/schema.postgresql.prisma`)
+- **Database:** Prisma ORM — automatically uses **SQLite** locally (`file:./dev.db`) and **PostgreSQL** in production (`postgresql://...`) via `scripts/prepare-prisma.mjs`
 - **Testing:** Vitest
 
 ---
 
-## Setup & Deployment
+## Deploying to Netlify via GitHub
 
-### 1. Environment Variables
+Because Netlify functions are serverless and ephemeral, local SQLite files cannot persist in production. Use a hosted PostgreSQL database (such as **Netlify DB / Neon**, **Supabase**, or **Railway**):
+
+1. **Push this repository to GitHub.**
+2. **Import the repository in Netlify** (`Add new site` → `Import an existing project` → GitHub).
+   - Build command: `npm run build` (auto-configured in `netlify.toml`)
+   - Publish directory: `.next`
+3. **Add Environment Variables in Netlify** (`Site configuration` → `Environment variables`):
+   - `DATABASE_URL` = your PostgreSQL connection string (e.g. `postgresql://user:pass@host/db?sslmode=require`) — or connect **Netlify DB** (which sets `NETLIFY_DATABASE_URL` automatically).
+   - `AUTH_SECRET` = a long random secret string (32+ characters).
+   - `APP_URL` = your Netlify site URL (e.g. `https://your-site.netlify.app`).
+   - `SEED_ADMIN_EMAIL` & `SEED_ADMIN_PASSWORD` (optional, for the initial administrator account).
+4. **Trigger a deploy** (`Deploys` → `Trigger deploy`).
+   - During `npm run build` on Netlify, `scripts/prepare-prisma.mjs` automatically switches Prisma to PostgreSQL, generates the Linux Prisma Client (`rhel-openssl-3.0.x`), pushes the schema (`prisma db push`), and safely runs `prisma/seed.ts`.
+   - Attachments up to 4 MB are stored directly in the PostgreSQL `ReportAttachment` table so uploads work reliably across serverless instances without local disk writes.
+
+---
+
+## Local Development Setup
+
 ```bash
 cp .env.example .env
-```
-Configure in `.env`:
-- `DATABASE_URL`: SQLite (`file:./dev.db`) or PostgreSQL (`postgresql://...`)
-- `AUTH_SECRET`: Strong random secret string (32+ characters)
-- `APP_URL`: Public URL (`https://...` in production)
-- `COOKIE_SECURE`: `"true"` when serving over HTTPS
-- `SEED_ADMIN_EMAIL` & `SEED_ADMIN_PASSWORD`: Initial Super Admin credentials for seeding
-- Optional `SMTP_*` variables for email notifications
-
-### 2. Database Setup & Seed
-For local SQLite:
-```bash
 npm install
-npx prisma generate
 npx prisma db push
 npm run db:seed
-```
-For PostgreSQL production:
-```bash
-cp prisma/schema.postgresql.prisma prisma/schema.prisma
-npx prisma generate
-npx prisma migrate deploy
-npm run db:seed
+npm run dev
 ```
 
-### 3. Build & Run
+Open [http://localhost:3000](http://localhost:3000).
+
+### Production Build & Tests
 ```bash
+npm test
 npm run build
 npm run start
 ```
-For development: `npm run dev`.
-
-### 4. Tests
-```bash
-npm test
-```
-
----
-
-## Seeded Campus Data
-
-The seed script populates publicly published LPU contact lines (Uni Health Centre `01824-501227` / `01824-444079`, Pharmacy `01824-444068`, Security Control Room `01824-444501`, CCTV Room `01824-444549`, Division of Student Welfare `01824-444234`, University Exchange `01824-517000`, Grievance Nodal Officer `01824-520150`), India `112`, key campus locations (Main Gates, Block 03 Uni Health Centre, Uni-Mall, BH/GH hostel zones, Academic Blocks), and marks block-specific warden extensions as `Awaiting verification` until verified by an administrator in `/admin/contacts`.
-
----
-
-## Security Highlights
-
-- Server-side RBAC on all `/admin/*`, `/dashboard/*`, and privileged `/api/*` routes.
-- Public registration restricted to `STUDENT`, `STAFF`, and `VISITOR` (only `SUPER_ADMIN` can assign admin roles).
-- DB-backed opaque session tokens (HMAC-SHA256 hashed) with HTTP-only `SameSite=Lax` cookies.
-- Origin/Host validation, sliding-window rate limiting, magic-byte attachment verification (`storage/uploads/`), and audit logging (`AuditLog`).

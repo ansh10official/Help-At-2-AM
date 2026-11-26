@@ -2,6 +2,7 @@ import React from "react";
 import { PhoneCall } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { ContactsDirectoryClient } from "@/components/ContactsDirectoryClient";
+import { FALLBACK_CONTACTS } from "@/lib/fallback-data";
 
 export const dynamic = "force-dynamic";
 
@@ -11,20 +12,29 @@ export default async function ContactsPage({
   searchParams: Promise<{ category?: string; q?: string }>;
 }) {
   const sp = await searchParams;
-  const contacts = await prisma.emergencyContact.findMany({
-    include: {
-      location: {
-        select: {
-          id: true,
-          name: true,
-          areaName: true,
-          mapUrl: true,
-          verificationStatus: true,
+  let contacts = FALLBACK_CONTACTS;
+
+  try {
+    const dbContacts = await prisma.emergencyContact.findMany({
+      include: {
+        location: {
+          select: {
+            id: true,
+            name: true,
+            areaName: true,
+            mapUrl: true,
+            verificationStatus: true,
+          },
         },
       },
-    },
-    orderBy: [{ priorityOrder: "asc" }, { departmentName: "asc" }],
-  });
+      orderBy: [{ priorityOrder: "asc" }, { departmentName: "asc" }],
+    });
+    if (dbContacts.length > 0) {
+      contacts = dbContacts;
+    }
+  } catch {
+    // Use verified public fallback contacts if DB is unreachable
+  }
 
   return (
     <main className="mx-auto max-w-[1180px] px-4 py-10 sm:px-5">

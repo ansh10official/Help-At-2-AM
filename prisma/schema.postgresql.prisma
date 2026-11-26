@@ -1,6 +1,7 @@
-// PostgreSQL production schema — identical data model to prisma/schema.prisma
+// PostgreSQL production schema (used automatically when DATABASE_URL starts with postgres:// or postgresql://)
 generator client {
-  provider = "prisma-client-js"
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "rhel-openssl-3.0.x", "debian-openssl-3.0.x"]
 }
 
 datasource db {
@@ -227,7 +228,8 @@ model ReportAttachment {
   id           String   @id @default(cuid())
   reportId     String
   originalName String
-  storageKey   String   @unique
+  storageKey   String?  @unique
+  fileData     Bytes?
   mimeType     String
   sizeBytes    Int
   uploadedById String?

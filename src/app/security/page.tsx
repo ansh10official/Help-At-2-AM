@@ -3,36 +3,55 @@ import Link from "next/link";
 import { Shield, PhoneCall } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { ContactCard } from "@/components/ContactCard";
+import { FALLBACK_CONTACTS } from "@/lib/fallback-data";
 
 export const dynamic = "force-dynamic";
 
 export default async function SecurityPage() {
-  const securityContacts = await prisma.emergencyContact.findMany({
-    where: {
-      category: {
-        in: [
-          "CONTROL_ROOM",
-          "CAMPUS_SECURITY",
-          "HOSTEL_WARDEN",
-          "STUDENT_SUPPORT",
-          "GRIEVANCE_OFFICE",
-          "OTHER",
-        ],
-      },
-    },
-    include: {
-      location: {
-        select: {
-          id: true,
-          name: true,
-          areaName: true,
-          mapUrl: true,
-          verificationStatus: true,
+  let securityContacts = FALLBACK_CONTACTS.filter((c) =>
+    [
+      "CONTROL_ROOM",
+      "CAMPUS_SECURITY",
+      "HOSTEL_WARDEN",
+      "STUDENT_SUPPORT",
+      "GRIEVANCE_OFFICE",
+      "OTHER",
+    ].includes(c.category)
+  );
+
+  try {
+    const dbContacts = await prisma.emergencyContact.findMany({
+      where: {
+        category: {
+          in: [
+            "CONTROL_ROOM",
+            "CAMPUS_SECURITY",
+            "HOSTEL_WARDEN",
+            "STUDENT_SUPPORT",
+            "GRIEVANCE_OFFICE",
+            "OTHER",
+          ],
         },
       },
-    },
-    orderBy: [{ priorityOrder: "asc" }],
-  });
+      include: {
+        location: {
+          select: {
+            id: true,
+            name: true,
+            areaName: true,
+            mapUrl: true,
+            verificationStatus: true,
+          },
+        },
+      },
+      orderBy: [{ priorityOrder: "asc" }],
+    });
+    if (dbContacts.length > 0) {
+      securityContacts = dbContacts;
+    }
+  } catch {
+    // Use fallback security contacts if DB is unreachable
+  }
 
   return (
     <main className="mx-auto max-w-[1180px] space-y-10 px-4 py-10 sm:px-5">

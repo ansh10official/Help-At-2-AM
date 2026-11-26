@@ -2,6 +2,7 @@ import React from "react";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { ReportFormClient } from "@/components/ReportFormClient";
+import { FALLBACK_LOCATION_OPTIONS } from "@/lib/fallback-data";
 
 export const dynamic = "force-dynamic";
 
@@ -20,20 +21,32 @@ export default async function ReportPage({
   }>;
 }) {
   const sp = await searchParams;
-  const user = await getCurrentUser();
+  let user = null;
+  let locations: { id: string; name: string; type: string; areaName: string }[] =
+    FALLBACK_LOCATION_OPTIONS;
+  let anonymousAllowed = process.env.ALLOW_ANONYMOUS_REPORTS !== "false";
+  let officialDispatchIntegrated = false;
 
-  const [locations, anonCfg, dispatchCfg] = await Promise.all([
-    prisma.location.findMany({
-      select: { id: true, name: true, type: true, areaName: true },
-      orderBy: { areaName: "asc" },
-    }),
-    prisma.systemConfig.findUnique({ where: { key: "anonymousReportingEnabled" } }),
-    prisma.systemConfig.findUnique({ where: { key: "officialDispatchIntegrated" } }),
-  ]);
+  try {
+    user = await getCurrentUser();
+    const [dbLocations, anonCfg, dispatchCfg] = await Promise.all([
+      prisma.location.findMany({
+        select: { id: true, name: true, type: true, areaName: true },
+        orderBy: { areaName: "asc" },
+      }),
+      prisma.systemConfig.findUnique({ where: { key: "anonymousReportingEnabled" } }),
+      prisma.systemConfig.findUnique({ where: { key: "officialDispatchIntegrated" } }),
+    ]);
 
-  const anonymousAllowed =
-    anonCfg?.value === "true" || process.env.ALLOW_ANONYMOUS_REPORTS === "true";
-  const officialDispatchIntegrated = dispatchCfg?.value === "true";
+    if (dbLocations.length > 0) {
+      locations = dbLocations;
+    }
+    anonymousAllowed =
+      anonCfg?.value === "true" || process.env.ALLOW_ANONYMOUS_REPORTS === "true";
+    officialDispatchIntegrated = dispatchCfg?.value === "true";
+  } catch {
+    // Allow page to render gracefully even if DB connection is unavailable
+  }
 
   return (
     <main className="mx-auto max-w-[820px] px-4 py-10 sm:px-5">

@@ -1,5 +1,6 @@
 generator client {
-  provider = "prisma-client-js"
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "rhel-openssl-3.0.x", "debian-openssl-3.0.x"]
 }
 
 datasource db {
@@ -12,12 +13,12 @@ model User {
   fullName               String
   email                  String                  @unique
   passwordHash           String
-  role                   String                  @default("STUDENT") // STUDENT | STAFF | VISITOR | ADMIN | SUPER_ADMIN
+  role                   String                  @default("STUDENT")
   studentId              String?
   phone                  String?
-  verificationStatus     String                  @default("UNVERIFIED") // UNVERIFIED | PENDING | VERIFIED | REJECTED
+  verificationStatus     String                  @default("UNVERIFIED")
   verificationNotes      String?
-  accountStatus          String                  @default("ACTIVE") // ACTIVE | SUSPENDED | DELETION_REQUESTED
+  accountStatus          String                  @default("ACTIVE")
   emailVerifiedAt        DateTime?
   emailVerificationToken String?
   isDemoSample           Boolean                 @default(false)
@@ -76,13 +77,13 @@ model PasswordResetToken {
 model Location {
   id                 String    @id @default(cuid())
   name               String
-  type               String    // AREA | BUILDING | HOSTEL | LANDMARK
+  type               String
   areaName           String
   buildingCode       String?
   description        String?
   nearbyLandmarks    String?
   mapUrl             String?
-  verificationStatus String    @default("AWAITING_VERIFICATION") // AWAITING_VERIFICATION | VERIFIED
+  verificationStatus String    @default("AWAITING_VERIFICATION")
   verificationNotes  String?
   isDemoSample       Boolean   @default(false)
   verifiedById       String?
@@ -102,14 +103,14 @@ model Location {
 model EmergencyContact {
   id                 String    @id @default(cuid())
   departmentName     String
-  category           String    // CAMPUS_SECURITY | CONTROL_ROOM | HOSTEL_WARDEN | MEDICAL_CENTRE | AMBULANCE | STUDENT_SUPPORT | GRIEVANCE_OFFICE | OTHER
+  category           String
   contactPerson      String?
   phone              String?
   email              String?
   availability       String?
   locationText       String?
   locationId         String?
-  verificationStatus String    @default("AWAITING_VERIFICATION") // AWAITING_VERIFICATION | VERIFIED
+  verificationStatus String    @default("AWAITING_VERIFICATION")
   verificationNotes  String?
   isDemoSample       Boolean   @default(false)
   priorityOrder      Int       @default(100)
@@ -144,13 +145,13 @@ model ContactVerificationRecord {
 
 model Guideline {
   id                 String    @id @default(cuid())
-  category           String    // MEDICAL | ACCIDENT | PERSONAL_SAFETY | HARASSMENT | HOSTEL_SAFETY | OTHER
+  category           String
   title              String
   summary            String
-  stepsJson          String    // JSON array of clear step strings
+  stepsJson          String
   urgentAction       String?
   whenToCallOfficial String
-  approvalStatus     String    @default("DRAFT") // DRAFT | APPROVED
+  approvalStatus     String    @default("DRAFT")
   isOfficialPolicy   Boolean   @default(false)
   isDemoSample       Boolean   @default(false)
   approvedById       String?
@@ -171,7 +172,7 @@ model IncidentReport {
   isAnonymous            Boolean   @default(false)
   isSimulation           Boolean   @default(false)
   isDemoSample           Boolean   @default(false)
-  category               String    // MEDICAL | SAFETY | ACCIDENT | HARASSMENT | HOSTEL | OTHER
+  category               String
   description            String
   campusArea             String?
   building               String?
@@ -183,10 +184,10 @@ model IncidentReport {
   locationId             String?
   incidentOccurredAt     DateTime?
   assistanceNeededNow    Boolean   @default(false)
-  preferredContactMethod String    @default("NONE") // NONE | PHONE | EMAIL | IN_APP
+  preferredContactMethod String    @default("NONE")
   contactDetails         String?
   privacyAcknowledged    Boolean   @default(true)
-  status                 String    @default("SUBMITTED") // SUBMITTED | RECEIVED_BY_STAFF | UNDER_REVIEW | ADDITIONAL_INFO_REQUIRED | RESOLVED | CLOSED
+  status                 String    @default("SUBMITTED")
   assignedToId           String?
   resolutionNotes        String?
   createdAt              DateTime  @default(now())
@@ -206,15 +207,15 @@ model IncidentReport {
 }
 
 model ReportUpdate {
-  id         String   @id @default(cuid())
-  reportId   String
-  authorId   String?
-  statusFrom String?
-  statusTo   String?
-  publicNote String?
+  id           String   @id @default(cuid())
+  reportId     String
+  authorId     String?
+  statusFrom   String?
+  statusTo     String?
+  publicNote   String?
   internalNote String?
-  isInternal Boolean  @default(false)
-  createdAt  DateTime @default(now())
+  isInternal   Boolean  @default(false)
+  createdAt    DateTime @default(now())
 
   report IncidentReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
   author User?          @relation(fields: [authorId], references: [id], onDelete: SetNull)
@@ -226,7 +227,8 @@ model ReportAttachment {
   id           String   @id @default(cuid())
   reportId     String
   originalName String
-  storageKey   String   @unique
+  storageKey   String?  @unique
+  fileData     Bytes?
   mimeType     String
   sizeBytes    Int
   uploadedById String?
@@ -242,10 +244,10 @@ model Notification {
   userId             String
   title              String
   message            String
-  type               String   // ACCOUNT | REPORT_CONFIRMATION | REPORT_UPDATE | INFO_REQUEST | ADMIN_ALERT
+  type               String
   relatedReportId    String?
   isRead             Boolean  @default(false)
-  emailAttemptStatus String   @default("NOT_CONFIGURED") // NOT_CONFIGURED | SKIPPED_PREF | SENT | FAILED
+  emailAttemptStatus String   @default("NOT_CONFIGURED")
   createdAt          DateTime @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)

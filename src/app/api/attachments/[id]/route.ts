@@ -32,35 +32,45 @@ export async function GET(
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  const filePath = path.join(
-    process.cwd(),
-    "storage",
-    "uploads",
-    path.basename(attachment.storageKey)
-  );
+  let fileBuffer: Buffer | null = attachment.fileData
+    ? Buffer.from(attachment.fileData)
+    : null;
 
-  try {
-    const fileBuffer = await fs.readFile(filePath);
-    if (admin) {
-      await recordAuditLog({
-        actorId: user.id,
-        action: "ATTACHMENT_DOWNLOADED",
-        targetType: "ReportAttachment",
-        targetId: attachment.id,
-        summary: `Admin downloaded attachment "${attachment.originalName}" for ${attachment.report.referenceCode}.`,
-        ipAddress: getClientIp(request),
-      });
+  if (!fileBuffer && attachment.storageKey) {
+    try {
+      const filePath = path.join(
+        process.cwd(),
+        "storage",
+        "uploads",
+        path.basename(attachment.storageKey)
+      );
+      fileBuffer = await fs.readFile(filePath);
+    } catch {
+      fileBuffer = null;
     }
-
-    return new NextResponse(fileBuffer, {
-      status: 200,
-      headers: {
-        "Content-Type": attachment.mimeType,
-        "Content-Disposition": `attachment; filename="${attachment.originalName.replace(/[^a-zA-Z0-9._-]/g, "_")}"`,
-        "X-Content-Type-Options": "nosniff",
-      },
-    });
-  } catch {
-    return NextResponse.json({ error: "Attachment file missing on server" }, { status: 404 });
   }
+
+  if (!fileBuffer) {
+    return NextResponse.json({ error: "Attachment file not found" }, { status: 404 });
+  }
+
+  if (admin) {
+    await recordAuditLog({
+      actorId: user.id,
+      action: "ATTACHMENT_DOWNLOADED",
+      targetType: "ReportAttachment",
+      targetId: attachment.id,
+      summary: `Admin downloaded attachment "${attachment.originalName}" for ${attachment.report.referenceCode}.`,
+      ipAddress: getClientIp(request),
+    });
+  }
+
+  return new NextResponse(new Uint8Array(fileBuffer), {
+    status: 200,
+    headers: {
+      "Content-Type": attachment.mimeType,
+      "Content-Disposition": `attachment; filename="${attachment.originalName.replace(/[^a-zA-Z0-9._-]/g, "_")}"`,
+      "X-Content-Type-Options": "nosniff",
+    },
+  });
 }
