@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  serverExternalPackages: ["ws", "@neondatabase/serverless", "@prisma/adapter-neon"],
   outputFileTracingIncludes: {
     "/**": ["./node_modules/.prisma/client/**", "./node_modules/@prisma/client/**"],
   },

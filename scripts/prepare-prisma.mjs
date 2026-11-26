@@ -5,15 +5,13 @@ import { execSync } from "node:child_process";
 const root = process.cwd();
 
 // Load .env locally if DATABASE_URL isn't already set in environment
-if (!process.env.DATABASE_URL && !process.env.NETLIFY_DATABASE_URL) {
-  const envPath = path.join(root, ".env");
-  if (fs.existsSync(envPath)) {
-    const lines = fs.readFileSync(envPath, "utf8").split(/\r?\n/);
-    for (const line of lines) {
-      const m = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*"?(.*?)"?\s*$/);
-      if (m && !process.env[m[1]]) {
-        process.env[m[1]] = m[2];
-      }
+const envPath = path.join(root, ".env");
+if (fs.existsSync(envPath)) {
+  const lines = fs.readFileSync(envPath, "utf8").split(/\r?\n/);
+  for (const line of lines) {
+    const m = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*"?(.*?)"?\s*$/);
+    if (m && !process.env[m[1]]) {
+      process.env[m[1]] = m[2];
     }
   }
 }
@@ -22,6 +20,11 @@ const dbUrl =
   process.env.DATABASE_URL ||
   process.env.NETLIFY_DATABASE_URL ||
   "";
+
+const unpooledUrl =
+  process.env.DATABASE_URL_UNPOOLED ||
+  process.env.NETLIFY_DATABASE_URL_UNPOOLED ||
+  dbUrl;
 
 const isPostgres =
   dbUrl.startsWith("postgres://") || dbUrl.startsWith("postgresql://");
@@ -40,15 +43,18 @@ if (fs.existsSync(sourceSchema)) {
   );
 }
 
-// Normalize NETLIFY_DATABASE_URL -> DATABASE_URL for Prisma CLI commands
+// Normalize env vars for Prisma CLI commands (direct unpooled URL for migrations/push)
 const childEnv = {
   ...process.env,
   ...(dbUrl && !process.env.DATABASE_URL ? { DATABASE_URL: dbUrl } : {}),
+  ...(unpooledUrl && !process.env.DATABASE_URL_UNPOOLED
+    ? { DATABASE_URL_UNPOOLED: unpooledUrl }
+    : {}),
 };
 
 if (process.env.NETLIFY === "true" && !isPostgres) {
   console.warn(
-    "[prepare-prisma] WARNING: Running on Netlify without a PostgreSQL DATABASE_URL. SQLite files do not persist across serverless functions. Connect a PostgreSQL database (e.g., Neon / Supabase / Netlify DB) and set DATABASE_URL in Netlify Environment Variables."
+    "[prepare-prisma] WARNING: Running on Netlify without a PostgreSQL DATABASE_URL."
   );
 }
 

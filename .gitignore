@@ -21,3 +21,4 @@ storage/uploads/*
 *.log
 .DS_Store
 Thumbs.db
+.neon
