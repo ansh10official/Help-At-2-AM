@@ -1,0 +1,294 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                     String                  @id @default(cuid())
+  fullName               String
+  email                  String                  @unique
+  passwordHash           String
+  role                   String                  @default("STUDENT") // STUDENT | STAFF | VISITOR | ADMIN | SUPER_ADMIN
+  studentId              String?
+  phone                  String?
+  verificationStatus     String                  @default("UNVERIFIED") // UNVERIFIED | PENDING | VERIFIED | REJECTED
+  verificationNotes      String?
+  accountStatus          String                  @default("ACTIVE") // ACTIVE | SUSPENDED | DELETION_REQUESTED
+  emailVerifiedAt        DateTime?
+  emailVerificationToken String?
+  isDemoSample           Boolean                 @default(false)
+  notifyInApp            Boolean                 @default(true)
+  notifyEmail            Boolean                 @default(false)
+  deletionRequestedAt    DateTime?
+  createdAt              DateTime                @default(now())
+  updatedAt              DateTime                @updatedAt
+
+  sessions               Session[]
+  passwordResets         PasswordResetToken[]
+  submittedReports       IncidentReport[]        @relation("ReportSubmitter")
+  assignedReports        IncidentReport[]        @relation("ReportAssignee")
+  reportUpdates          ReportUpdate[]
+  notifications          Notification[]
+  auditLogs              AuditLog[]              @relation("AuditActor")
+  verifiedContacts       EmergencyContact[]      @relation("ContactVerifier")
+  verifiedLocations      Location[]              @relation("LocationVerifier")
+  approvedGuidelines     Guideline[]             @relation("GuidelineApprover")
+  contactVerifications   ContactVerificationRecord[]
+
+  @@index([role])
+  @@index([verificationStatus])
+  @@index([accountStatus])
+}
+
+model Session {
+  id         String   @id @default(cuid())
+  userId     String
+  tokenHash  String   @unique
+  rememberMe Boolean  @default(false)
+  userAgent  String?
+  ipAddress  String?
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Location {
+  id                 String    @id @default(cuid())
+  name               String
+  type               String    // AREA | BUILDING | HOSTEL | LANDMARK
+  areaName           String
+  buildingCode       String?
+  description        String?
+  nearbyLandmarks    String?
+  mapUrl             String?
+  verificationStatus String    @default("AWAITING_VERIFICATION") // AWAITING_VERIFICATION | VERIFIED
+  verificationNotes  String?
+  isDemoSample       Boolean   @default(false)
+  verifiedById       String?
+  verifiedAt         DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  verifiedBy User?              @relation("LocationVerifier", fields: [verifiedById], references: [id], onDelete: SetNull)
+  contacts   EmergencyContact[]
+  reports    IncidentReport[]
+
+  @@index([type])
+  @@index([areaName])
+  @@index([verificationStatus])
+}
+
+model EmergencyContact {
+  id                 String    @id @default(cuid())
+  departmentName     String
+  category           String    // CAMPUS_SECURITY | CONTROL_ROOM | HOSTEL_WARDEN | MEDICAL_CENTRE | AMBULANCE | STUDENT_SUPPORT | GRIEVANCE_OFFICE | OTHER
+  contactPerson      String?
+  phone              String?
+  email              String?
+  availability       String?
+  locationText       String?
+  locationId         String?
+  verificationStatus String    @default("AWAITING_VERIFICATION") // AWAITING_VERIFICATION | VERIFIED
+  verificationNotes  String?
+  isDemoSample       Boolean   @default(false)
+  priorityOrder      Int       @default(100)
+  verifiedById       String?
+  verifiedAt         DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  location            Location?                   @relation(fields: [locationId], references: [id], onDelete: SetNull)
+  verifiedBy          User?                       @relation("ContactVerifier", fields: [verifiedById], references: [id], onDelete: SetNull)
+  verificationHistory ContactVerificationRecord[]
+
+  @@index([category])
+  @@index([verificationStatus])
+  @@index([priorityOrder])
+}
+
+model ContactVerificationRecord {
+  id             String   @id @default(cuid())
+  contactId      String
+  reviewerId     String?
+  previousStatus String
+  newStatus      String
+  notes          String?
+  createdAt      DateTime @default(now())
+
+  contact  EmergencyContact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  reviewer User?            @relation(fields: [reviewerId], references: [id], onDelete: SetNull)
+
+  @@index([contactId])
+}
+
+model Guideline {
+  id                 String    @id @default(cuid())
+  category           String    // MEDICAL | ACCIDENT | PERSONAL_SAFETY | HARASSMENT | HOSTEL_SAFETY | OTHER
+  title              String
+  summary            String
+  stepsJson          String    // JSON array of clear step strings
+  urgentAction       String?
+  whenToCallOfficial String
+  approvalStatus     String    @default("DRAFT") // DRAFT | APPROVED
+  isOfficialPolicy   Boolean   @default(false)
+  isDemoSample       Boolean   @default(false)
+  approvedById       String?
+  approvedAt         DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  approvedBy User? @relation("GuidelineApprover", fields: [approvedById], references: [id], onDelete: SetNull)
+
+  @@index([category])
+  @@index([approvalStatus])
+}
+
+model IncidentReport {
+  id                     String    @id @default(cuid())
+  referenceCode          String    @unique
+  userId                 String?
+  isAnonymous            Boolean   @default(false)
+  isSimulation           Boolean   @default(false)
+  isDemoSample           Boolean   @default(false)
+  category               String    // MEDICAL | SAFETY | ACCIDENT | HARASSMENT | HOSTEL | OTHER
+  description            String
+  campusArea             String?
+  building               String?
+  hostel                 String?
+  floor                  String?
+  room                   String?
+  landmark               String?
+  locationNotes          String?
+  locationId             String?
+  incidentOccurredAt     DateTime?
+  assistanceNeededNow    Boolean   @default(false)
+  preferredContactMethod String    @default("NONE") // NONE | PHONE | EMAIL | IN_APP
+  contactDetails         String?
+  privacyAcknowledged    Boolean   @default(true)
+  status                 String    @default("SUBMITTED") // SUBMITTED | RECEIVED_BY_STAFF | UNDER_REVIEW | ADDITIONAL_INFO_REQUIRED | RESOLVED | CLOSED
+  assignedToId           String?
+  resolutionNotes        String?
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+
+  user        User?              @relation("ReportSubmitter", fields: [userId], references: [id], onDelete: SetNull)
+  assignedTo  User?              @relation("ReportAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  location    Location?          @relation(fields: [locationId], references: [id], onDelete: SetNull)
+  updates     ReportUpdate[]
+  attachments ReportAttachment[]
+
+  @@index([userId])
+  @@index([status])
+  @@index([category])
+  @@index([isSimulation])
+  @@index([createdAt])
+}
+
+model ReportUpdate {
+  id         String   @id @default(cuid())
+  reportId   String
+  authorId   String?
+  statusFrom String?
+  statusTo   String?
+  publicNote String?
+  internalNote String?
+  isInternal Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  report IncidentReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  author User?          @relation(fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([reportId])
+}
+
+model ReportAttachment {
+  id           String   @id @default(cuid())
+  reportId     String
+  originalName String
+  storageKey   String   @unique
+  mimeType     String
+  sizeBytes    Int
+  uploadedById String?
+  createdAt    DateTime @default(now())
+
+  report IncidentReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+
+  @@index([reportId])
+}
+
+model Notification {
+  id                 String   @id @default(cuid())
+  userId             String
+  title              String
+  message            String
+  type               String   // ACCOUNT | REPORT_CONFIRMATION | REPORT_UPDATE | INFO_REQUEST | ADMIN_ALERT
+  relatedReportId    String?
+  isRead             Boolean  @default(false)
+  emailAttemptStatus String   @default("NOT_CONFIGURED") // NOT_CONFIGURED | SKIPPED_PREF | SENT | FAILED
+  createdAt          DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead])
+  @@index([createdAt])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  action     String
+  targetType String
+  targetId   String?
+  summary    String
+  metadata   String?
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+
+  actor User? @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([action])
+  @@index([targetType])
+  @@index([createdAt])
+}
+
+model PrototypeFeedback {
+  id                   String   @id @default(cuid())
+  reviewerLabel        String
+  scenarioName         String
+  easyToFindSupport    Int
+  locationClear        Int
+  reportingClear       Int
+  instructionsClear    Int
+  understoodNextSteps  Int
+  whatWasConfusing     String?
+  suggestedImprovement String?
+  isDemoSample         Boolean  @default(false)
+  createdAt            DateTime @default(now())
+}
+
+model SystemConfig {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
