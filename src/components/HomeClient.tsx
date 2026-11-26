@@ -1,10 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import Link from "next/link";
 import {
-  Search,
-  X,
   HeartPulse,
   Shield,
   FileWarning,
@@ -16,63 +14,12 @@ import {
 } from "lucide-react";
 import { LocationSelector, type LocationOption } from "./LocationSelector";
 
-const SEARCH_ROUTES: {
-  pattern: RegExp;
-  message: string;
-  href: string;
-  cta: string;
-}[] = [
-  {
-    pattern: /med|sick|fever|faint|breath|pain|doctor|hospital|ambulance|bleed|injury|accident/i,
-    message: "Medical help: Call Uni Health Centre (01824-501227) or 112 for urgent care.",
-    href: "/medical",
-    cta: "Open Medical Help",
-  },
-  {
-    pattern: /unsafe|follow|stalk|security|guard|threat|danger|night|alone|scared/i,
-    message: "Move to a lit, staffed space and call Security Control Room (01824-444501) or 112.",
-    href: "/security",
-    cta: "Open Safety & Security",
-  },
-  {
-    pattern: /hostel|warden|room|lock|fire|smoke|electric|water/i,
-    message: "View Hostel Warden contacts or report a hostel issue.",
-    href: "/contacts?category=HOSTEL_WARDEN",
-    cta: "Hostel Contacts",
-  },
-  {
-    pattern: /harass|misconduct|bully|ragging|abuse|inappropriate/i,
-    message: "You can submit a confidential incident report or contact Student Welfare.",
-    href: "/report?category=HARASSMENT",
-    cta: "Report Confidentially",
-  },
-  {
-    pattern: /lost|where|map|building|gate|block|locate|location/i,
-    message: "Find campus landmarks, blocks, and hostels in the Campus Directory.",
-    href: "/locations",
-    cta: "Browse Locations",
-  },
-];
-
-const QUICK_CHIPS = [
-  "Medical help",
-  "I feel unsafe",
-  "Hostel issue",
-  "Lost on campus",
-];
-
 export function HomeClient({ locations }: { locations: LocationOption[] }) {
-  const [query, setQuery] = useState("");
-
-  const activeRoute = query.trim()
-    ? SEARCH_ROUTES.find((r) => r.pattern.test(query))
-    : undefined;
-
   return (
     <div>
       {/* Calm, focused Hero */}
       <section className="hero-gradient-1 text-white">
-        <div className="mx-auto max-w-[1180px] px-4 pb-20 pt-12 sm:px-6 md:pb-24 md:pt-16">
+        <div className="mx-auto max-w-[1180px] px-4 pb-14 pt-12 sm:px-6 md:pb-16 md:pt-16">
           <div className="max-w-2xl">
             <h1 className="text-4xl font-extrabold tracking-tight sm:text-5xl md:text-6xl">
               Help at <span className="text-[var(--accent)]">2 A.M.</span>
@@ -98,75 +45,16 @@ export function HomeClient({ locations }: { locations: LocationOption[] }) {
             </div>
 
             <p className="mt-5 text-xs text-[#C9CEE6]">
-              For immediate danger in India, dial <strong className="text-white">112</strong>{" "}
-              or LPU Security Control Room (<strong className="text-white">01824-444501</strong>).
+              For immediate danger in India, dial <strong className="text-white">112</strong>,
+              LPU Security Control (<strong className="text-white">01824-444501</strong>), or
+              Uni Health Centre (<strong className="text-white">01824-501227</strong>).
             </p>
           </div>
         </div>
       </section>
 
-      {/* Floating Search Bar */}
-      <div className="relative z-10 mx-auto -mt-10 max-w-[700px] px-4">
-        <div className="relative flex items-center">
-          <Search
-            aria-hidden="true"
-            className="pointer-events-none absolute left-5 h-5 w-5 text-[var(--muted)]"
-          />
-          <input
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Tell us briefly what you need..."
-            aria-label="Describe what help you need"
-            className="h-[60px] w-full rounded-full border-2 border-transparent bg-[var(--surface)] pl-13 pr-24 text-sm text-[var(--text)] shadow-2xl focus:border-[var(--accent)] focus:outline-none sm:text-base"
-          />
-          {query && (
-            <button
-              type="button"
-              onClick={() => setQuery("")}
-              aria-label="Clear search"
-              className="absolute right-20 flex h-8 w-8 items-center justify-center rounded-full bg-[var(--soft)] text-[var(--muted)]"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          )}
-          <Link
-            href={activeRoute ? activeRoute.href : `/contacts?q=${encodeURIComponent(query)}`}
-            className="btn-pill btn-accent absolute right-2 h-[44px] px-5 text-sm"
-          >
-            Go
-          </Link>
-        </div>
-
-        <div className="mt-3.5 flex flex-wrap justify-center gap-2">
-          {QUICK_CHIPS.map((chip) => (
-            <button
-              key={chip}
-              type="button"
-              onClick={() => setQuery(chip)}
-              className="rounded-full border border-[var(--border)] bg-[var(--surface)] px-3.5 py-1.5 text-xs font-medium text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent-soft)] hover:text-[var(--text)]"
-            >
-              {chip}
-            </button>
-          ))}
-        </div>
-
-        {activeRoute && (
-          <div
-            role="status"
-            className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--accent)]/30 bg-[var(--accent-soft)] px-4 py-3 text-sm"
-          >
-            <p className="font-medium text-[var(--text)]">{activeRoute.message}</p>
-            <Link href={activeRoute.href} className="btn-pill btn-accent px-4 py-2 text-xs">
-              {activeRoute.cta}
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-        )}
-      </div>
-
       {/* Main Content */}
-      <main className="mx-auto max-w-[1180px] space-y-12 px-4 pt-12 sm:px-5">
+      <main className="mx-auto max-w-[1180px] space-y-12 px-4 pt-10 sm:px-5">
         {/* 4 Clear Primary Actions */}
         <section aria-labelledby="how-help-heading">
           <h2 id="how-help-heading" className="mb-5 text-2xl font-bold tracking-tight">
@@ -177,14 +65,14 @@ export function HomeClient({ locations }: { locations: LocationOption[] }) {
             {[
               {
                 title: "Medical Help",
-                desc: "Uni Health Centre (24×7), pharmacy, and quick medical steps.",
+                desc: "Uni Health Centre (24×7), ambulance, pharmacy, and quick steps.",
                 href: "/medical",
                 Icon: HeartPulse,
                 iconClass: "bg-[var(--accent-soft)] text-[var(--accent)]",
               },
               {
                 title: "Safety & Security",
-                desc: "Security Control Room, campus safety tips, and support desks.",
+                desc: "Security Control Room, anti-ragging, ICC, and safety guidance.",
                 href: "/security",
                 Icon: Shield,
                 iconClass: "bg-blue-500/15 text-blue-600 dark:text-blue-400",
@@ -233,7 +121,7 @@ export function HomeClient({ locations }: { locations: LocationOption[] }) {
               className="btn-pill border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-xs font-semibold hover:border-[var(--accent)]"
             >
               <HomeIcon className="h-3.5 w-3.5 text-amber-500" />
-              Hostel Wardens
+              Hostel &amp; Residential Support
             </Link>
             <Link
               href="/guidelines"

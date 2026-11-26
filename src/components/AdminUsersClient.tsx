@@ -115,11 +115,6 @@ export function AdminUsersClient({
                     {u.accountStatus}
                   </span>
                 )}
-                {u.isDemoSample && (
-                  <span className="rounded-full bg-purple-500/15 px-2 py-0.5 text-[11px] font-semibold text-purple-700 dark:text-purple-300">
-                    DEMO SAMPLE
-                  </span>
-                )}
               </div>
               <div className="text-xs text-[var(--muted)]">
                 {u.email}

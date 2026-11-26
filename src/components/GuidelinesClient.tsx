@@ -85,15 +85,15 @@ export function GuidelinesClient({
                     <span className="rounded-full bg-[var(--soft)] px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--muted)]">
                       {g.category.replace(/_/g, " ")}
                     </span>
-                    {g.approvalStatus === "APPROVED" && g.isOfficialPolicy ? (
+                    {g.approvalStatus === "APPROVED" ? (
                       <span className="inline-flex items-center gap-1 rounded-full bg-[var(--ok-soft)] px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
                         <CheckCircle2 className="h-3.5 w-3.5" />
-                        Approved Official Guideline
+                        Verified Guidance
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1 rounded-full bg-[var(--amber-soft)] px-2.5 py-0.5 text-xs font-semibold text-amber-800 dark:text-amber-200">
                         <AlertTriangle className="h-3.5 w-3.5" />
-                        General Awareness (Awaiting Institutional Approval)
+                        Draft Guidance
                       </span>
                     )}
                   </div>

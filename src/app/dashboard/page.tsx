@@ -62,11 +62,6 @@ export default async function DashboardPage() {
                   : "Unverified Account"}
               </span>
             )}
-            {user.isDemoSample && (
-              <span className="rounded-full bg-purple-500/15 px-2.5 py-0.5 text-xs font-semibold text-purple-700 dark:text-purple-300">
-                Demo Sample Account
-              </span>
-            )}
           </div>
           <h1 className="mt-2 text-2xl font-extrabold sm:text-3xl">
             Welcome, {user.fullName}
